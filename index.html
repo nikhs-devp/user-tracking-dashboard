@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Tracking Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 32px;
+            margin-bottom: 5px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .stat-card h3 {
+            color: #666;
+            font-size: 14px;
+            font-weight: 500;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+        }
+
+        .stat-number {
+            font-size: 36px;
+            font-weight: 700;
+            color: #667eea;
+            margin-bottom: 8px;
+        }
+
+        .stat-change {
+            font-size: 12px;
+            color: #27ae60;
+        }
+
+        .stat-change.negative {
+            color: #e74c3c;
+        }
+
+        .filters-section {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .filters-section h3 {
+            font-size: 16px;
+            margin-bottom: 20px;
+            color: #333;
+            font-weight: 600;
+        }
+
+        .filter-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .filter-btn {
+            padding: 10px 16px;
+            border: 2px solid #e0e0e0;
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            color: #333;
+        }
+
+        .filter-btn:hover {
+            border-color: #667eea;
+            color: #667eea;
+        }
+
+        .filter-btn.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .date-range-inputs {
+            display: grid;
+            grid-template-columns: 1fr 1fr auto;
+            gap: 15px;
+            align-items: end;
+        }
+
+        .date-input-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .date-input-group label {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+
+        .date-input-group input {
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s ease;
+        }
+
+        .date-input-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .apply-btn {
+            padding: 10px 20px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: background 0.3s ease;
+        }
+
+        .apply-btn:hover {
+            background: #5568d3;
+        }
+
+        .chart-view-selector {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .chart-view-selector h3 {
+            font-size: 16px;
+            margin-bottom: 15px;
+            color: #333;
+            font-weight: 600;
+        }
+
+        .view-toggle {
+            display: flex;
+            gap: 10px;
+        }
+
+        .view-toggle-btn {
+            padding: 10px 20px;
+            border: 2px solid #e0e0e0;
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            color: #333;
+        }
+
+        .view-toggle-btn:hover {
+            border-color: #667eea;
+            color: #667eea;
+        }
+
+        .view-toggle-btn.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .chart-card.hidden {
+            display: none;
+        }
+
+        .chart-card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .chart-card h3 {
+            font-size: 16px;
+            margin-bottom: 20px;
+            color: #333;
+            font-weight: 600;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-bottom: 15px;
+        }
+
+        .graph-filters {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 15px;
+        }
+
+        .graph-filter-btn {
+            padding: 8px 14px;
+            border: 1px solid #e0e0e0;
+            background: white;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            color: #666;
+        }
+
+        .graph-filter-btn:hover {
+            border-color: #667eea;
+        }
+
+        .graph-filter-btn.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .signup-table {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .signup-table h3 {
+            font-size: 16px;
+            margin-bottom: 20px;
+            color: #333;
+            font-weight: 600;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        table th {
+            background: #f5f5f5;
+            padding: 12px;
+            text-align: left;
+            font-size: 12px;
+            font-weight: 600;
+            color: #666;
+            text-transform: uppercase;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        table td {
+            padding: 12px;
+            border-bottom: 1px solid #e0e0e0;
+            font-size: 14px;
+            color: #333;
+        }
+
+        table tr:hover {
+            background: #f9f9f9;
+        }
+
+        .no-data {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+            font-size: 14px;
+        }
+
+        @media (max-width: 768px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .date-range-inputs {
+                grid-template-columns: 1fr;
+            }
+
+            .filter-group {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 User Tracking Dashboard</h1>
+            <p>Monitor daily and monthly active users with advanced filtering</p>
+        </div>
+
+        <!-- Stats Cards - DAU and MAU Only -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <h3>Daily Active Users</h3>
+                <div class="stat-number" id="dau">0</div>
+                <div class="stat-change" id="dauChange">+0% from yesterday</div>
+            </div>
+            <div class="stat-card">
+                <h3>Monthly Active Users</h3>
+                <div class="stat-number" id="mau">0</div>
+                <div class="stat-change" id="mauChange">+0% from last month</div>
+            </div>
+        </div>
+
+        <!-- Filters Section -->
+        <div class="filters-section">
+            <h3>Filter Signups By</h3>
+            
+            <div class="filter-group">
+                <button class="filter-btn active" data-filter="today">Today</button>
+                <button class="filter-btn" data-filter="week">This Week</button>
+                <button class="filter-btn" data-filter="month">This Month</button>
+                <button class="filter-btn" data-filter="all">All Time</button>
+                <button class="filter-btn" data-filter="custom">Custom Range</button>
+            </div>
+
+            <div id="customDateRangeSection" style="display: none; margin-top: 15px;">
+                <label style="font-size: 14px; color: #666; margin-bottom: 10px; display: block;">Select Date Range</label>
+                <div class="date-range-inputs">
+                    <div class="date-input-group">
+                        <label>From</label>
+                        <input type="date" id="dateFrom">
+                    </div>
+                    <div class="date-input-group">
+                        <label>To</label>
+                        <input type="date" id="dateTo">
+                    </div>
+                    <button class="apply-btn" onclick="applyCustomDateRange()">Apply</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Total Signups Card -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <h3>Total Signups</h3>
+                <div class="stat-number" id="totalSignups">0</div>
+                <div class="stat-change" id="totalChange">Filtered period</div>
+            </div>
+        </div>
+
+        <!-- Charts Section -->
+        <div class="chart-view-selector">
+            <h3>Select Chart View</h3>
+            <div class="view-toggle">
+                <button class="view-toggle-btn active" data-view="daily" onclick="switchChartView('daily')">📈 Daily Graph</button>
+                <button class="view-toggle-btn" data-view="monthly" onclick="switchChartView('monthly')">📊 Monthly Graph</button>
+            </div>
+        </div>
+
+        <div class="charts-grid">
+            <!-- Daily Chart -->
+            <div class="chart-card" id="dailyChartCard">
+                <h3>Daily Active Users</h3>
+                <div class="chart-container">
+                    <canvas id="dailyChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Monthly Chart -->
+            <div class="chart-card hidden" id="monthlyChartCard">
+                <h3>Monthly Active Users</h3>
+                <div class="chart-container">
+                    <canvas id="monthlyChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Signups Table -->
+        <div class="signup-table">
+            <h3>Recent Signups</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>New Users</th>
+                        <th>Cumulative</th>
+                        <th>Growth %</th>
+                    </tr>
+                </thead>
+                <tbody id="signupTableBody">
+                    <tr>
+                        <td colspan="4" class="no-data">No data available</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        // Generate mock data
+        function generateMockData() {
+            const data = {
+                dailyUsers: {},
+                monthlyUsers: {},
+                signups: []
+            };
+
+            const today = new Date();
+
+            // Generate last 30 days of daily data
+            for (let i = 29; i >= 0; i--) {
+                const date = new Date(today);
+                date.setDate(date.getDate() - i);
+                const dateStr = date.toISOString().split('T')[0];
+                data.dailyUsers[dateStr] = Math.floor(Math.random() * 2000) + 1000;
+            }
+
+            // Generate monthly data for the year
+            const months = ['January', 'February', 'March', 'April', 'May', 'June', 
+                          'July', 'August', 'September', 'October', 'November', 'December'];
+            months.forEach((month, index) => {
+                data.monthlyUsers[month] = Math.floor(Math.random() * 5000) + 15000;
+            });
+
+            // Generate signup records
+            let cumulative = 0;
+            for (let i = 29; i >= 0; i--) {
+                const date = new Date(today);
+                date.setDate(date.getDate() - i);
+                const dateStr = date.toISOString().split('T')[0];
+                const newUsers = Math.floor(Math.random() * 150) + 50;
+                cumulative += newUsers;
+                data.signups.push({
+                    date: dateStr,
+                    newUsers: newUsers,
+                    cumulative: cumulative,
+                    growth: i === 29 ? 0 : ((newUsers - (data.signups[29-i-1]?.newUsers || newUsers)) / (data.signups[29-i-1]?.newUsers || 1) * 100).toFixed(1)
+                });
+            }
+
+            return data;
+        }
+
+        const mockData = generateMockData();
+        let currentFilter = 'today';
+        let filteredSignups = [];
+
+        // Filter signups by date range
+        function filterSignups(startDate, endDate) {
+            return mockData.signups.filter(record => {
+                const date = new Date(record.date);
+                return date >= startDate && date <= endDate;
+            });
+        }
+
+        // Get date range based on filter type
+        function getDateRange(filter) {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+
+            let startDate = new Date(today);
+
+            switch(filter) {
+                case 'today':
+                    startDate = new Date(today);
+                    break;
+                case 'week':
+                    startDate.setDate(today.getDate() - 7);
+                    break;
+                case 'month':
+                    startDate.setMonth(today.getMonth() - 1);
+                    break;
+                case 'all':
+                    startDate = new Date('2024-01-01');
+                    break;
+            }
+
+            return { startDate, endDate: new Date(today.getTime() + 86400000) };
+        }
+
+        // Update stats
+        function updateStats() {
+            const { startDate, endDate } = getDateRange(currentFilter);
+            filteredSignups = filterSignups(startDate, endDate);
+
+            const dau = Object.values(mockData.dailyUsers)[Object.values(mockData.dailyUsers).length - 1] || 0;
+            const mau = Object.values(mockData.monthlyUsers).reduce((a, b) => a + b, 0) / 12 || 0;
+            const totalNewUsers = filteredSignups.reduce((sum, s) => sum + s.newUsers, 0);
+
+            document.getElementById('dau').textContent = dau.toLocaleString();
+            document.getElementById('mau').textContent = Math.floor(mau).toLocaleString();
+            document.getElementById('totalSignups').textContent = totalNewUsers.toLocaleString();
+            
+            document.getElementById('dauChange').textContent = '+' + Math.floor(Math.random() * 20) + '% from yesterday';
+            document.getElementById('mauChange').textContent = '+' + Math.floor(Math.random() * 15) + '% from last month';
+            document.getElementById('totalChange').textContent = `${filteredSignups.length} days in range`;
+        }
+
+        // Draw daily chart
+        let dailyChartInstance = null;
+        function drawDailyChart(days = 10) {
+            const ctx = document.getElementById('dailyChart').getContext('2d');
+            
+            const dailyEntries = Object.entries(mockData.dailyUsers).slice(-days);
+            const labels = dailyEntries.map(([date]) => new Date(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
+            const data = dailyEntries.map(([, count]) => count);
+
+            if (dailyChartInstance) {
+                dailyChartInstance.destroy();
+            }
+
+            dailyChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Daily Active Users',
+                        data: data,
+                        borderColor: '#667eea',
+                        backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4,
+                        pointBackgroundColor: '#667eea',
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 2,
+                        pointRadius: 5,
+                        pointHoverRadius: 7
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return value.toLocaleString();
+                                }
+                            },
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.05)'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                display: false
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Draw monthly chart
+        let monthlyChartInstance = null;
+        function drawMonthlyChart() {
+            const ctx = document.getElementById('monthlyChart').getContext('2d');
+            
+            const labels = Object.keys(mockData.monthlyUsers);
+            const data = Object.values(mockData.monthlyUsers);
+
+            if (monthlyChartInstance) {
+                monthlyChartInstance.destroy();
+            }
+
+            monthlyChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Monthly Active Users',
+                        data: data,
+                        backgroundColor: '#667eea',
+                        borderRadius: 8,
+                        borderSkipped: false
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return value.toLocaleString();
+                                }
+                            },
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.05)'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                display: false
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Update signup table
+        function updateSignupTable() {
+            const tbody = document.getElementById('signupTableBody');
+            
+            if (filteredSignups.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" class="no-data">No signups in this period</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = filteredSignups.map(record => `
+                <tr>
+                    <td>${new Date(record.date).toLocaleDateString('en-US', { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' })}</td>
+                    <td>${record.newUsers}</td>
+                    <td>${record.cumulative.toLocaleString()}</td>
+                    <td style="color: ${record.growth > 0 ? '#27ae60' : '#e74c3c'}">${record.growth > 0 ? '+' : ''}${record.growth}%</td>
+                </tr>
+            `).join('');
+        }
+
+        // Filter button click handler
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                currentFilter = this.dataset.filter;
+
+                const customDateSection = document.getElementById('customDateRangeSection');
+                if (this.dataset.filter === 'custom') {
+                    customDateSection.style.display = 'block';
+                } else {
+                    customDateSection.style.display = 'none';
+                    updateStats();
+                    updateSignupTable();
+                }
+            });
+        });
+
+        // Custom date range
+        function applyCustomDateRange() {
+            const dateFrom = document.getElementById('dateFrom').value;
+            const dateTo = document.getElementById('dateTo').value;
+
+            if (!dateFrom || !dateTo) {
+                alert('Please select both start and end dates');
+                return;
+            }
+
+            const { startDate, endDate } = { startDate: new Date(dateFrom), endDate: new Date(dateTo) };
+            filteredSignups = filterSignups(startDate, new Date(endDate.getTime() + 86400000));
+            updateStats();
+            updateSignupTable();
+        }
+
+        // Switch between daily and monthly chart views
+        function switchChartView(view) {
+            document.querySelectorAll('.view-toggle-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelector(`[data-view="${view}"]`).classList.add('active');
+
+            const dailyCard = document.getElementById('dailyChartCard');
+            const monthlyCard = document.getElementById('monthlyChartCard');
+
+            if (view === 'daily') {
+                dailyCard.classList.remove('hidden');
+                monthlyCard.classList.add('hidden');
+                drawDailyChart(10);
+            } else {
+                dailyCard.classList.add('hidden');
+                monthlyCard.classList.remove('hidden');
+                drawMonthlyChart();
+            }
+        }
+
+        // Initialize
+        function init() {
+            updateStats();
+            updateSignupTable();
+            drawDailyChart(10);
+            drawMonthlyChart();
+
+            // Set date inputs to today
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('dateFrom').value = today;
+            document.getElementById('dateTo').value = today;
+        }
+
+        init();
+    </script>
+</body>
+</html>
